@@ -1,54 +1,87 @@
-# Student Management System in JAVA
-This is a simple Student Management System project implemented using Java and MySQL. It allows users to perform CRUD (Create, Read, Update, Delete) operations on student data such as ID, first name, last name, major, phone number, GPA, and date of birth.
+# Student Management System (Java + MySQL)
+Modern Swing-based Student Management System with authentication, role-based access, students/courses CRUD, attendance tracking, analytics, and CSV export.
 
 [Step by Step guide to design and develop this application](https://iq.opengenus.org/student-management-system-in-java/)
 
 # Features
-* Add a new student
-* View student data
-* Update student data
-* search for a student
-* sort students by major, lastname and firstname.
+* Login with roles (admin, teacher, student)
+* Role-based dashboard (tabs enabled per role)
+    * Students: CRUD, search, view records, CSV export
+    * Courses (admin/teacher): CRUD, view records, CSV export
+    * Admin (admin only): user management (add/delete users, roles)
+    * Analytics (admin/teacher): GPA by major (avg/min/max)
+    * Attendance (admin/teacher): CRUD and records view
+* Modernized UI (Nimbus look if available)
+* CSV export for table views
 
 # Requirements
-* Java 8 or higher.
-* MySQL Server.
+* Java 8 or higher
+* MySQL Server (8.x recommended)
+* MySQL Connector/J (jar present at `lib/mysql-connector.jar`)
 
-# Installation
+# Setup
 1. Clone the repository
 ```bash
 git clone https://github.com/your_username/student-management-system.git
+cd student-management-system
 ```
-2. Create a new MySQL database and import the student_data.sql file to 
-3. create the required table and sample data.
-4. Update the MySQL database connection details in the dbConnect class.
-5. Build and run the project using a Java IDE or command-line tool.
-6. To import *student_data.sql* into your mysql database.
-    * **Type**: ```mysql -u username -p database_name < file.sql```
-    * The **username** refers to your MySQL username.
-    * **database_name** refers to the database you want to import.
-    * **file.sql** is your file name. (student_data.sql in our case.)
-    * If you've assigned a password, type it now and press Enter.
+2. Configure MySQL and import the schema
+    * The app expects a database named `studata`.
+    * Import `database_schema.sql` to create tables and seed sample data/users.
+      ```bash
+      mysql -u <username> -p < database_schema.sql
+      ```
+3. Configure DB connection
+    * Update credentials in `src/dbConnect.java` (defaults to user `root`, empty password, host `localhost:3306`, db `studata`).
+4. Dependencies
+    * Ensure `lib/mysql-connector.jar` exists (already referenced by `MANIFEST.MF` and `run.bat`).
+
+# Running
+On Windows (recommended in this repo):
+```bat
+run.bat
+```
+
+Or run the bundled jar (ensure `lib/mysql-connector.jar` is present):
+```bash
+java -jar StudentManagementSystem.jar
+```
+
+From sources (if compiling yourself):
+```bash
+javac -cp lib/mysql-connector.jar -d bin src/*.java
+java -cp bin;lib/mysql-connector.jar Main
+```
 
 # Usage
-* Launch the application
-* Select the desired operation from the main menu
-* Follow the prompts to enter or update student data
+* Log in using seeded credentials (default admin): `admin / admin123`
+* Navigate dashboard tabs:
+    * Students: add/update/delete, search, view, export CSV
+    * Courses: manage courses (admin/teacher)
+    * Admin: manage users and roles (admin only)
+    * Analytics: GPA by major (admin/teacher)
+    * Attendance: add/update/delete records (admin/teacher)
 
-# Database Columns
-The database table used in this project has the following columns:
+# Database Overview
+Core tables created by `database_schema.sql`:
+* `users(user_id, username, password, email, role, created_at)` — login/auth
+* `students(student_id, first_name, last_name, email, phone, major, gpa, date_of_birth, ...)`
+* `courses(course_id, course_name, course_code, instructor, credits, ...)`
+* `enrollments(enrollment_id, student_id, course_id, ...)`
+* `grades(grade_id, student_id, course_id, grade_value, ...)`
+* `attendance(...)` — auto-created on first run if missing
 
-* Student_ID: The unique identifier for each student.  
-* first_name: The first name of the student.  
-* last_name: The last name of the student.  
-* major: The major that the student is studying.  
-* Phone: The phone number of the student.  
-* GPA: The grade point average of the student.  
-* DOB: The date of birth of the student.
+# Configuration
+Update `src/dbConnect.java` to match your local MySQL setup:
+```java
+String db = "studata", user = "root", pass = "";
+String url = "jdbc:mysql://localhost:3306/" + db;
+```
 
-# Future Enhancements
-* Fee tracking
-* Attendance management
+# Troubleshooting
+* Cannot connect to DB: verify MySQL is running, credentials/URL in `dbConnect.java`, and that `studata` exists.
+* Login fails: ensure `database_schema.sql` was imported (it seeds default users).
+* Running jar fails to find driver: confirm `lib/mysql-connector.jar` exists; `MANIFEST.MF` includes the class-path.
 
-
-
+# License
+MIT (or your preferred license)
