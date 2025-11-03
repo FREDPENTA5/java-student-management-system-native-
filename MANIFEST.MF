@@ -1,0 +1,4 @@
+Main-Class: Main
+Class-Path: lib/mysql-connector.jar
+
+

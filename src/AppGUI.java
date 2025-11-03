@@ -82,23 +82,39 @@ public class AppGUI extends JFrame implements ActionListener {
         try {
             conn = db.getConnection();
         } catch (SQLException | ClassNotFoundException ex) {
-            throw new RuntimeException(ex);
+            JOptionPane.showMessageDialog(null, "Database Connection Error: " + ex.getMessage(), "Connection Failed", JOptionPane.ERROR_MESSAGE);
+            ex.printStackTrace();
+            return;
         }
         try {
             stmt = conn.createStatement();
         } catch (SQLException e1) {
+            JOptionPane.showMessageDialog(null, "Error creating statement: " + e1.getMessage(), "Database Error", JOptionPane.ERROR_MESSAGE);
             e1.printStackTrace();
+            return;
         }
         Table tb = new Table();
         if (e.getSource() == addButton) {
-            // Insert new student into database
-            String sql = "INSERT INTO sdata VALUES('" + studentIdField.getText() + "', '"
-                    + firstNameField.getText() + "', '" + lastNameField.getText() + "', '" + majorField.getText()
-                    + "', '" + phoneField.getText() + "', '" + gpaField.getText() + "', '" + dobField.getText() + "')";
+            // Validate input
+            if (studentIdField.getText().isEmpty() || firstNameField.getText().isEmpty() 
+                || lastNameField.getText().isEmpty() || majorField.getText().isEmpty() 
+                || gpaField.getText().isEmpty()) {
+                JOptionPane.showMessageDialog(null, "Please fill in all required fields!", "Error", JOptionPane.ERROR_MESSAGE);
+                return;
+            }
+            
+            // Insert new student into database with explicit column names
+            String sql = "INSERT INTO sdata (Student_ID, first_name, last_name, major, Phone, GPA, DOB) VALUES('" 
+                    + studentIdField.getText() + "', '" + firstNameField.getText() + "', '" 
+                    + lastNameField.getText() + "', '" + majorField.getText() + "', '" 
+                    + phoneField.getText() + "', '" + gpaField.getText() + "', '" + dobField.getText() + "')";
             try {
                 stmt.executeUpdate(sql);
                 JOptionPane.showMessageDialog(null, "Student added successfully.");
+                // Clear fields after successful add
+                clearFields();
             } catch (SQLException ex) {
+                JOptionPane.showMessageDialog(null, "Error adding student: " + ex.getMessage(), "Database Error", JOptionPane.ERROR_MESSAGE);
                 ex.printStackTrace();
             }
         } else if (e.getSource() == displayButton) {
@@ -110,8 +126,11 @@ public class AppGUI extends JFrame implements ActionListener {
 
                 // Create table to display student data
                 JTable table = new JTable(tb.buildTableModel(rs));
-                JOptionPane.showMessageDialog(null, new JScrollPane(table));
+                JScrollPane scrollPane = new JScrollPane(table);
+                scrollPane.setPreferredSize(new java.awt.Dimension(600, 300));
+                JOptionPane.showMessageDialog(null, scrollPane, "Student Records", JOptionPane.PLAIN_MESSAGE);
             } catch (SQLException ex) {
+                JOptionPane.showMessageDialog(null, "Error displaying records: " + ex.getMessage(), "Database Error", JOptionPane.ERROR_MESSAGE);
                 ex.printStackTrace();
             }
         } else if (e.getSource() == sortButton) {
@@ -133,8 +152,11 @@ public class AppGUI extends JFrame implements ActionListener {
 
                 // Create table to display student data
                 JTable table = new JTable(tb.buildTableModel(rs));
-                JOptionPane.showMessageDialog(null, new JScrollPane(table));
+                JScrollPane scrollPane = new JScrollPane(table);
+                scrollPane.setPreferredSize(new java.awt.Dimension(600, 300));
+                JOptionPane.showMessageDialog(null, scrollPane, "Sorted Student Records", JOptionPane.PLAIN_MESSAGE);
             } catch (SQLException ex) {
+                JOptionPane.showMessageDialog(null, "Error sorting records: " + ex.getMessage(), "Database Error", JOptionPane.ERROR_MESSAGE);
                 ex.printStackTrace();
             }
         } else if (e.getSource() == searchButton) {
@@ -145,7 +167,7 @@ public class AppGUI extends JFrame implements ActionListener {
 
             String column = "";
             switch (choice) {
-                case 0 -> column = "student_id";
+                case 0 -> column = "Student_ID";
                 case 1 -> column = "last_name";
                 case 2 -> column = "major";
                 default -> {
@@ -153,6 +175,7 @@ public class AppGUI extends JFrame implements ActionListener {
             }
 
             String searchTerm = JOptionPane.showInputDialog("Enter search term:");
+            if (searchTerm == null) return; // User canceled
 
             String sql = "SELECT * FROM sdata WHERE " + column + " LIKE '%" + searchTerm + "%'";
 
@@ -161,15 +184,19 @@ public class AppGUI extends JFrame implements ActionListener {
 
                 // Create table to display student data
                 JTable table = new JTable(tb.buildTableModel(rs));
-                JOptionPane.showMessageDialog(null, new JScrollPane(table));
+                JScrollPane scrollPane = new JScrollPane(table);
+                scrollPane.setPreferredSize(new java.awt.Dimension(600, 300));
+                JOptionPane.showMessageDialog(null, scrollPane, "Search Results", JOptionPane.PLAIN_MESSAGE);
             } catch (SQLException ex) {
+                JOptionPane.showMessageDialog(null, "Error searching records: " + ex.getMessage(), "Database Error", JOptionPane.ERROR_MESSAGE);
                 ex.printStackTrace();
             }
         } else if (e.getSource() == modifyButton) {
             // Modify selected student's data
             String studentId = JOptionPane.showInputDialog("Enter student ID:");
+            if (studentId == null) return; // User canceled
 
-            String sql = "SELECT * FROM sdata WHERE student_id = '" + studentId + "'";
+            String sql = "SELECT * FROM sdata WHERE Student_ID = '" + studentId + "'";
 
             try {
                 ResultSet rs = stmt.executeQuery(sql);
@@ -184,25 +211,41 @@ public class AppGUI extends JFrame implements ActionListener {
                         case 0 -> column = "first_name";
                         case 1 -> column = "last_name";
                         case 2 -> column = "major";
-                        case 3 -> column = "phone";
-                        case 4 -> column = "gpa";
-                        case 5 -> column = "date_of_birth";
+                        case 3 -> column = "Phone";
+                        case 4 -> column = "GPA";
+                        case 5 -> column = "DOB";
                         default -> {
                         }
                     }
+                    
+                    if (column.isEmpty()) return; // User canceled
+                    
                     String newValue = JOptionPane.showInputDialog("Enter new value:");
+                    if (newValue == null) return; // User canceled
 
-                    sql = "UPDATE sdata SET " + column + " = '" + newValue + "' WHERE student_id = '" + studentId + "'";
+                    sql = "UPDATE sdata SET " + column + " = '" + newValue + "' WHERE Student_ID = '" + studentId + "'";
 
                     stmt.executeUpdate(sql);
                     JOptionPane.showMessageDialog(null, "Student data updated successfully.");
                 } else {
-                    JOptionPane.showMessageDialog(null, "Student not found.");
+                    JOptionPane.showMessageDialog(null, "Student not found.", "Not Found", JOptionPane.ERROR_MESSAGE);
                 }
             } catch (SQLException ex) {
+                JOptionPane.showMessageDialog(null, "Error updating student: " + ex.getMessage(), "Database Error", JOptionPane.ERROR_MESSAGE);
                 ex.printStackTrace();
             }
         }
+    }
+    
+    // Method to clear all input fields
+    private void clearFields() {
+        studentIdField.setText("");
+        firstNameField.setText("");
+        lastNameField.setText("");
+        majorField.setText("");
+        phoneField.setText("");
+        gpaField.setText("");
+        dobField.setText("");
     }
 
 }
